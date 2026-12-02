@@ -40,3 +40,19 @@ def test_version():
     resultat = runner.invoke(app, ["version"])
     assert resultat.exit_code == 0
     assert resultat.output.startswith("docflow ")
+
+def test_stats_apres_ingestion(tmp_path: Path):
+    preparer_dossier(tmp_path)
+    base = str(tmp_path / "test.db")
+    runner.invoke(app, ["ingest", str(tmp_path), "--taille", "10", "--chevauchement", "2", "--base", base])
+
+    resultat = runner.invoke(app, ["stats", "--base", base])
+
+    assert resultat.exit_code == 0
+    assert "2 document(s), 2 chunk(s)" in resultat.output
+    assert "Par format :" in resultat.output
+
+
+def test_stats_refuse_une_base_inexistante(tmp_path: Path):
+    resultat = runner.invoke(app, ["stats", "--base", str(tmp_path / "absente.db")])
+    assert resultat.exit_code == 2

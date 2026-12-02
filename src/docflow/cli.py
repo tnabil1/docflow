@@ -10,6 +10,7 @@ import typer
 
 from docflow.pipeline import traiter_dossier
 from docflow.stockage import connecter, enregistrer
+from docflow.statistiques import calculer_statistiques
 
 app = typer.Typer(
     help="Préparation de documents pour un système RAG.",
@@ -81,3 +82,46 @@ def ingest(
 def version() -> None:
     """Affiche la version de docflow."""
     typer.echo(f"docflow {metadata.version('docflow')}")
+
+
+@app.command()
+def stats(
+    base: Annotated[
+        Path, typer.Option(help="Fichier de la base SQLite.", exists=True, dir_okay=False)
+    ] = Path("docflow.db"),
+    limite: Annotated[
+        int, typer.Option(help="Nombre de documents les plus longs à afficher.", min=1)
+    ] = 5,
+) -> None:
+    """Affiche des statistiques sur le contenu de la base."""
+    with closing(connecter(base)) as conn:
+        s = calculer_statistiques(conn, limite=limite)
+
+    typer.echo(f"Base : {base}")
+    typer.echo(f"Dernière indexation : {s.dernier_index or 'jamais'}")
+    typer.echo(f"\n{s.nb_documents} document(s), {s.nb_chunks} chunk(s), {s.total_mots} mots au total.")
+
+    typer.echo("\nPar format :")
+    for fmt, nb, mots in s.par_format:
+        typer.echo(f"  {fmt:<6} {nb:>4} document(s)  {mots:>7} mots")
+
+    typer.echo("\nTaille des chunks (en mots) :")
+    typer.echo(
+        f"  moyenne {s.mots_par_chunk_moyenne:.1f}, "
+        f"min {s.mots_par_chunk_min}, max {s.mots_par_chunk_max}"
+    )
+    typer.echo(f"  {s.petits_chunks} chunk(s) de moins de {s.seuil_petit} mots")
+
+    typer.echo(f"\nLes {limite} documents les plus longs :")
+    for source, nb_mots, nb_chunks in s.plus_longs:
+        typer.echo(f"  {source:<26} {nb_mots:>6} mots  {nb_chunks:>3} chunk(s)")
+
+    if s.sans_chunk:
+        typer.echo("\nAttention, documents sans aucun chunk (invisibles pour la recherche) :")
+        for source in s.sans_chunk:
+            typer.echo(f"  {source}")
+
+    if s.doublons:
+        typer.echo("\nContenus en double dans la base :")
+        for nb, sources in s.doublons:
+            typer.echo(f"  {nb} copies : {sources}")
