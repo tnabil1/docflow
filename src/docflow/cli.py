@@ -1,5 +1,6 @@
 """Interface en ligne de commande de docflow."""
 
+import logging
 from collections import Counter
 from contextlib import closing
 from importlib import metadata
@@ -9,13 +10,28 @@ from typing import Annotated
 import typer
 
 from docflow.pipeline import traiter_dossier
-from docflow.stockage import connecter, enregistrer
 from docflow.statistiques import calculer_statistiques
+from docflow.stockage import connecter, enregistrer
 
 app = typer.Typer(
     help="Préparation de documents pour un système RAG.",
     no_args_is_help=True,
 )
+
+
+@app.callback()
+def configurer(
+    verbeux: Annotated[
+        bool, typer.Option("--verbose", "-v", help="Affiche les journaux détaillés.")
+    ] = False,
+) -> None:
+    """Préparation de documents pour un système RAG."""
+    logging.basicConfig(
+        level=logging.DEBUG if verbeux else logging.WARNING,
+        format="%(asctime)s %(levelname)-7s %(name)s : %(message)s",
+        datefmt="%H:%M:%S",
+        force=True,
+    )
 
 
 @app.command()
@@ -30,14 +46,23 @@ def ingest(
             readable=True,
         ),
     ],
-    taille: Annotated[int, typer.Option(help="Taille d'un chunk, en mots.", min=1)] = 200,
+    taille: Annotated[
+        int, typer.Option(help="Taille d'un chunk, en mots.", min=1, envvar="DOCFLOW_TAILLE")
+    ] = 200,
     chevauchement: Annotated[
-        int, typer.Option(help="Nombre de mots communs entre deux chunks consécutifs.", min=0)
+        int,
+        typer.Option(
+            help="Nombre de mots communs entre deux chunks consécutifs.",
+            min=0,
+            envvar="DOCFLOW_CHEVAUCHEMENT",
+        ),
     ] = 40,
     details: Annotated[
         bool, typer.Option("--details", "-d", help="Affiche le détail de chaque chunk.")
     ] = False,
-    base: Annotated[Path, typer.Option(help="Fichier de la base SQLite.")] = Path("docflow.db"),
+    base: Annotated[
+        Path, typer.Option(help="Fichier de la base SQLite.", envvar="DOCFLOW_BASE")
+    ] = Path("docflow.db"),
 ) -> None:
     """Lit, nettoie, déduplique, découpe et enregistre les documents d'un dossier."""
     if chevauchement >= taille:
@@ -79,15 +104,12 @@ def ingest(
 
 
 @app.command()
-def version() -> None:
-    """Affiche la version de docflow."""
-    typer.echo(f"docflow {metadata.version('docflow')}")
-
-
-@app.command()
 def stats(
     base: Annotated[
-        Path, typer.Option(help="Fichier de la base SQLite.", exists=True, dir_okay=False)
+        Path,
+        typer.Option(
+            help="Fichier de la base SQLite.", exists=True, dir_okay=False, envvar="DOCFLOW_BASE"
+        ),
     ] = Path("docflow.db"),
     limite: Annotated[
         int, typer.Option(help="Nombre de documents les plus longs à afficher.", min=1)
@@ -99,7 +121,9 @@ def stats(
 
     typer.echo(f"Base : {base}")
     typer.echo(f"Dernière indexation : {s.dernier_index or 'jamais'}")
-    typer.echo(f"\n{s.nb_documents} document(s), {s.nb_chunks} chunk(s), {s.total_mots} mots au total.")
+    typer.echo(
+        f"\n{s.nb_documents} document(s), {s.nb_chunks} chunk(s), {s.total_mots} mots au total."
+    )
 
     typer.echo("\nPar format :")
     for fmt, nb, mots in s.par_format:
@@ -125,3 +149,9 @@ def stats(
         typer.echo("\nContenus en double dans la base :")
         for nb, sources in s.doublons:
             typer.echo(f"  {nb} copies : {sources}")
+
+
+@app.command()
+def version() -> None:
+    """Affiche la version de docflow."""
+    typer.echo(f"docflow {metadata.version('docflow')}")

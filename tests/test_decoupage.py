@@ -1,5 +1,7 @@
 """Tests du module de découpage."""
 
+import itertools
+
 import pytest
 
 from docflow.decoupage import decouper
@@ -40,7 +42,7 @@ def test_positions_correspondent_au_texte():
 def test_chevauchement_entre_chunks_consecutifs():
     doc = fabriquer_document(texte_de_n_mots(100))
     chunks = list(decouper(doc, taille=20, chevauchement=5))
-    for avant, apres in zip(chunks, chunks[1:]):
+    for avant, apres in itertools.pairwise(chunks):
         assert avant.texte.split()[-5:] == apres.texte.split()[:5]
 
 

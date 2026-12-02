@@ -1,21 +1,27 @@
-"""Découvertue et lecture des fichiers texte d'un dossier."""
+"""Découverte et lecture des fichiers texte d'un dossier."""
 
+import logging
 from collections.abc import Iterator
 from pathlib import Path
+
 from docflow.modeles import Document, calculer_empreinte
 
-EXETENSIONS_SUPPORTEES = {".txt", ".md", ".html", ".htm"}
+logger = logging.getLogger(__name__)
+
+EXTENSIONS_SUPPORTEES = {".txt", ".md", ".html", ".htm"}
+
 
 def trouver_fichiers(dossier: Path) -> Iterator[Path]:
-    """Renvoie, un par un, les fichiers supportés du dossier et des sous-dossiers."""
+    """Renvoie, un par un, les fichiers supportés du dossier et de ses sous-dossiers."""
     for chemin in sorted(dossier.rglob("*")):
         if not chemin.is_file():
             continue
-        if chemin.suffix.lower() not in EXETENSIONS_SUPPORTEES:
+        if chemin.suffix.lower() not in EXTENSIONS_SUPPORTEES:
             continue
         if any(partie.startswith(".") for partie in chemin.relative_to(dossier).parts):
             continue
-        yield chemin 
+        yield chemin
+
 
 def lire_texte(chemin: Path) -> str:
     """Lit un fichier texte en UTF-8, avec repli sur l'encodage Windows."""
@@ -23,7 +29,9 @@ def lire_texte(chemin: Path) -> str:
     try:
         return donnees.decode("utf-8-sig")
     except UnicodeDecodeError:
+        logger.warning("%s n'est pas en UTF-8, lecture avec l'encodage cp1252", chemin)
         return donnees.decode("cp1252", errors="replace")
+
 
 def charger_document(chemin: Path, racine: Path) -> Document:
     """Lit un fichier et construit le Document correspondant."""

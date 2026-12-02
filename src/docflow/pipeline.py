@@ -19,7 +19,9 @@ class Resultat:
     doublon: bool
 
 
-def traiter_dossier(dossier: Path, taille: int = 200, chevauchement: int = 40) -> Iterator[Resultat]:
+def traiter_dossier(
+    dossier: Path, taille: int = 200, chevauchement: int = 40
+) -> Iterator[Resultat]:
     """Traite chaque document du dossier et renvoie, un par un, les résultats."""
     empreintes_vues: set[str] = set()
     for doc in charger_documents(dossier):

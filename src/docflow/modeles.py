@@ -2,7 +2,7 @@
 
 import hashlib
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def calculer_empreinte(texte: str) -> str:
@@ -19,7 +19,7 @@ class Document:
     format: str
     taille_octets: int
     empreinte: str
-    lu_le: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    lu_le: datetime = field(default_factory=lambda: datetime.now(UTC))
 
     @property
     def nb_caracteres(self) -> int:
@@ -28,6 +28,7 @@ class Document:
     @property
     def nb_mots(self) -> int:
         return len(self.texte.split())
+
 
 @dataclass(frozen=True, slots=True)
 class Chunk:

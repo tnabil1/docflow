@@ -1,5 +1,6 @@
 """Tests du module de lecture."""
 
+import logging
 from pathlib import Path
 
 from docflow.lecture import lire_texte, trouver_fichiers
@@ -34,3 +35,13 @@ def test_lire_texte_ancien_encodage_windows(tmp_path: Path):
     fichier = tmp_path / "f.txt"
     fichier.write_bytes("café et thé".encode("cp1252"))
     assert lire_texte(fichier) == "café et thé"
+
+
+def test_lecture_non_utf8_journalise_un_avertissement(tmp_path: Path, caplog):
+    fichier = tmp_path / "f.txt"
+    fichier.write_bytes("café".encode("cp1252"))
+
+    with caplog.at_level(logging.WARNING):
+        lire_texte(fichier)
+
+    assert "cp1252" in caplog.text

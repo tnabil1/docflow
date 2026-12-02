@@ -20,8 +20,7 @@ def decouper(doc: Document, taille: int = 200, chevauchement: int = 40) -> Itera
         return
 
     pas = taille - chevauchement
-    position = 0
-    for depart in range(0, len(mots), pas):
+    for position, depart in enumerate(range(0, len(mots), pas)):
         fenetre = mots[depart : depart + taille]
         debut = fenetre[0][0]
         fin = fenetre[-1][1]
@@ -33,6 +32,5 @@ def decouper(doc: Document, taille: int = 200, chevauchement: int = 40) -> Itera
             debut=debut,
             fin=fin,
         )
-        position += 1
         if depart + taille >= len(mots):
             break

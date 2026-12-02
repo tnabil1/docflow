@@ -17,7 +17,9 @@ def preparer_dossier(dossier: Path) -> None:
 
 def test_ingest_compte_documents_doublons_et_chunks(tmp_path: Path):
     preparer_dossier(tmp_path)
-    resultat = runner.invoke(app, ["ingest", str(tmp_path), "--taille", "10", "--chevauchement", "2"])
+    resultat = runner.invoke(
+        app, ["ingest", str(tmp_path), "--taille", "10", "--chevauchement", "2"]
+    )
 
     assert resultat.exit_code == 0
     assert "b.txt" in resultat.output
@@ -27,7 +29,9 @@ def test_ingest_compte_documents_doublons_et_chunks(tmp_path: Path):
 
 def test_chevauchement_superieur_ou_egal_a_la_taille_est_refuse(tmp_path: Path):
     preparer_dossier(tmp_path)
-    resultat = runner.invoke(app, ["ingest", str(tmp_path), "--taille", "10", "--chevauchement", "10"])
+    resultat = runner.invoke(
+        app, ["ingest", str(tmp_path), "--taille", "10", "--chevauchement", "10"]
+    )
     assert resultat.exit_code == 2
 
 
@@ -41,10 +45,13 @@ def test_version():
     assert resultat.exit_code == 0
     assert resultat.output.startswith("docflow ")
 
+
 def test_stats_apres_ingestion(tmp_path: Path):
     preparer_dossier(tmp_path)
     base = str(tmp_path / "test.db")
-    runner.invoke(app, ["ingest", str(tmp_path), "--taille", "10", "--chevauchement", "2", "--base", base])
+    runner.invoke(
+        app, ["ingest", str(tmp_path), "--taille", "10", "--chevauchement", "2", "--base", base]
+    )
 
     resultat = runner.invoke(app, ["stats", "--base", base])
 
@@ -56,3 +63,17 @@ def test_stats_apres_ingestion(tmp_path: Path):
 def test_stats_refuse_une_base_inexistante(tmp_path: Path):
     resultat = runner.invoke(app, ["stats", "--base", str(tmp_path / "absente.db")])
     assert resultat.exit_code == 2
+
+
+def test_configuration_par_variables_d_environnement(tmp_path: Path):
+    preparer_dossier(tmp_path)
+    env = {
+        "DOCFLOW_TAILLE": "10",
+        "DOCFLOW_CHEVAUCHEMENT": "2",
+        "DOCFLOW_BASE": str(tmp_path / "env.db"),
+    }
+
+    resultat = runner.invoke(app, ["ingest", str(tmp_path)], env=env)
+
+    assert resultat.exit_code == 0
+    assert (tmp_path / "env.db").exists()

@@ -1,7 +1,7 @@
 """Stockage des documents et des chunks dans une base SQLite."""
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
@@ -54,18 +54,29 @@ def enregistrer(conn: sqlite3.Connection, doc: Document, chunks: list[Chunk]) ->
         return "inchangé"
 
     statut: Statut = "nouveau" if ligne is None else "mis à jour"
-    maintenant = datetime.now(timezone.utc).isoformat()
+    maintenant = datetime.now(UTC).isoformat()
 
     with conn:
         conn.execute("DELETE FROM documents WHERE source = ?", (doc.source,))
         conn.execute(
             "INSERT INTO documents (source, empreinte, format, taille_octets, nb_mots, texte, indexe_le) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (doc.source, doc.empreinte, doc.format, doc.taille_octets, doc.nb_mots, doc.texte, maintenant),
+            (
+                doc.source,
+                doc.empreinte,
+                doc.format,
+                doc.taille_octets,
+                doc.nb_mots,
+                doc.texte,
+                maintenant,
+            ),
         )
         conn.executemany(
             "INSERT INTO chunks (source, position, identifiant, texte, debut, fin, nb_mots) "
             "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            [(c.source, c.position, c.identifiant, c.texte, c.debut, c.fin, c.nb_mots) for c in chunks],
+            [
+                (c.source, c.position, c.identifiant, c.texte, c.debut, c.fin, c.nb_mots)
+                for c in chunks
+            ],
         )
     return statut
