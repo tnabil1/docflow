@@ -3,8 +3,10 @@
 import sys
 from pathlib import Path
 
+from docflow.decoupage import decouper
 from docflow.lecture import charger_documents
 from docflow.nettoyage import nettoyer
+
 
 def main() -> None:
     if len(sys.argv) < 2:
@@ -17,17 +19,26 @@ def main() -> None:
         sys.exit(1)
 
     nombre = 0
-    empreintes_vues: set[str] = set()
     doublons = 0
+    total_chunks = 0
+    empreintes_vues: set[str] = set()
 
     for doc in charger_documents(dossier):
         doc = nettoyer(doc)
         nombre += 1
-        marque = ""
+
         if doc.empreinte in empreintes_vues:
             doublons += 1
-            marque = "  [DOUBLON]"
+            print(f"{doc.source:<26} doublon ignoré")
+            continue
         empreintes_vues.add(doc.empreinte)
-        apercu = doc.texte[:60].replace("\n", " | ")
-        print(f"{doc.source:<26} {doc.nb_mots:>3} mots{marque}")
-        print(f"    {apercu!r}")
+
+        chunks = list(decouper(doc, taille=40, chevauchement=10))
+        total_chunks += len(chunks)
+        print(f"{doc.source:<26} {doc.nb_mots:>4} mots  {len(chunks)} chunk(s)")
+
+        if len(chunks) > 1:
+            for c in chunks:
+                print(f"    [{c.identifiant}] {c.nb_mots:>2} mots, car. {c.debut}-{c.fin} : {c.texte[:40]!r}...")
+
+    print(f"\n{nombre} document(s), {doublons} doublon(s) ignoré(s), {total_chunks} chunk(s).")

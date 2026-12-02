@@ -28,3 +28,22 @@ class Document:
     @property
     def nb_mots(self) -> int:
         return len(self.texte.split())
+
+@dataclass(frozen=True, slots=True)
+class Chunk:
+    """Un passage d'un document, unité de base de la recherche."""
+
+    source: str
+    doc_empreinte: str
+    position: int
+    texte: str
+    debut: int
+    fin: int
+
+    @property
+    def nb_mots(self) -> int:
+        return len(self.texte.split())
+
+    @property
+    def identifiant(self) -> str:
+        return f"{self.doc_empreinte[:12]}-{self.position}"
