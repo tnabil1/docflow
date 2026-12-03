@@ -1,0 +1,14 @@
+services:
+  docflow:
+    build: .
+    image: docflow:0.1.0
+    environment:
+      DOCFLOW_TAILLE: "300"
+      DOCFLOW_CHEVAUCHEMENT: "50"
+    volumes:
+      - ./exemples:/documents:ro
+      - donnees:/donnees
+    command: ["ingest", "/documents"]
+
+volumes:
+  donnees:
