@@ -32,5 +32,5 @@ def decouper(doc: Document, taille: int = 200, chevauchement: int = 40) -> Itera
             debut=debut,
             fin=fin,
         )
-        if depart + taille >= len(mots):
+        if depart + taille > len(mots):
             break
